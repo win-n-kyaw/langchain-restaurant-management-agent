@@ -1,0 +1,19 @@
+name: rms-stack
+services:
+  db: 
+    image: postgres
+    container_name: rms-pg-container
+    restart: always
+    shm_size: '16m'
+    networks:
+      - rms-backend
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    environment:
+      - name=value
+volumes:
+  pgdata:
+
+networks:
+  rms-backend:
+    driver: bridge
