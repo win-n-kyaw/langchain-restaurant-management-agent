@@ -13,8 +13,6 @@ gpt4o = LLMFactory.create_llm(gpt4o_config)
 agent_alpha_config = AgentConfig(model=gpt4o)
 agent_alpha = AgentFactory(agent_alpha_config).build_agent()
 
-response = agent_alpha.invoke(
-    {"messages": [{"role": "user", "content": "Hello World"}]}
-)
-
-print(response)
+# response = agent_alpha.invoke(
+#     {"messages": [{"role": "user", "content": "Hello World"}]}
+# )
