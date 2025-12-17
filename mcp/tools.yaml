@@ -1,0 +1,30 @@
+sources:
+  pg-source:
+    kind: postgres
+    host: postgres
+    port: 5432
+    database: ${POSTGRES_DB}
+    user: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+tools:
+  search-customer-by-name:
+    kind: postgres-sql
+    source: pg-source
+    description: Search for customer based on first_name and last_name.
+    parameters:
+      - name: first_name
+        type: string
+        description: The first name of the customer
+      - name: last_name
+        type: string
+        description: The last name of the customer
+    statement: |
+      SELECT * FROM Customers 
+      WHERE 
+        ($1 IS NULL OR $1 = '' OR FirstName ILIKE '%' || TRIM($1) || '%')
+        AND ($2 IS NULL OR $2 = '' OR LastName ILIKE '%' || TRIM($2) || '%')
+      ORDER BY LastName, FirstName
+      LIMIT 5;
+toolsets:
+  rms-toolset:
+    - search-customer-by-name
