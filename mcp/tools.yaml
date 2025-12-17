@@ -21,10 +21,38 @@ tools:
     statement: |
       SELECT * FROM Customers 
       WHERE 
-        ($1 IS NULL OR $1 = '' OR FirstName ILIKE '%' || TRIM($1) || '%')
-        AND ($2 IS NULL OR $2 = '' OR LastName ILIKE '%' || TRIM($2) || '%')
+        ($1::text IS NULL OR $1::text = '' OR FirstName ILIKE '%' || TRIM($1::text) || '%')
+        AND ($2::text IS NULL OR $2::text = '' OR LastName ILIKE '%' || TRIM($2::text) || '%')
       ORDER BY LastName, FirstName
       LIMIT 5;
+  register-new-customer:
+    kind: postgres-sql
+    source: pg-source
+    description: Register new customer.
+    parameters:
+      - name: first_name
+        type: string
+        description: The first name of new customer
+      - name: last_name
+        type: string
+        description: The last name of new customer
+      - name: email
+        type: string
+        required: false
+        description: The email address of new customer
+      - name: phone_number
+        type: string
+        description: The phone number of new customer
+    statement: |
+      INSERT INTO Customers (FirstName, LastName, Email, PhoneNumber)
+      VALUES (
+        TRIM($1::text),
+        TRIM($2::text),
+        NULLIF(TRIM($3::text), ''),
+        TRIM($4::text)
+      )
+      RETURNING *;
 toolsets:
   rms-toolset:
     - search-customer-by-name
+    - register-new-customer
