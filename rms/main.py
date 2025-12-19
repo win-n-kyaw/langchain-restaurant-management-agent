@@ -14,9 +14,9 @@ gpt4o_config = LLMConfig(api_key=OPENAI_API_KEY)
 gpt4o = LLMFactory.create_llm(gpt4o_config)
 
 toolbox = ToolBoxService(client_url=TOOLBOX_CLIENT_URL)
-tools = toolbox.get_tools()
+customer_tools = toolbox.get_customer_tools()
 
-agent_alpha_config = AgentConfig(model=gpt4o, system_prompt=host_system_prompt, tools=tools)
+agent_alpha_config = AgentConfig(model=gpt4o, system_prompt=host_system_prompt, tools=customer_tools)
 agent_alpha = AgentFactory(agent_alpha_config).build_agent()
 
 # response = agent_alpha.invoke(

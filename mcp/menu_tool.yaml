@@ -1,0 +1,25 @@
+sources:
+  pg-source:
+    kind: postgres
+    host: postgres
+    port: 5432
+    database: ${POSTGRES_DB}
+    user: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+tools:
+  get-main-categories:
+    kind: postgres-sql
+    source: pg-source
+    description: Get the list of main categories
+    statement: |
+      SELECT
+        category_id,
+        name,
+        description,
+        display_order
+      FROM categories
+      WHERE parent_category_id IS NULL
+      ORDER BY display_order, name;
+toolsets:
+  menu-toolset:
+    - get-main-categories

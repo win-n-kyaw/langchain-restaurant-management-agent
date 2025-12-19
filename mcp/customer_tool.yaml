@@ -53,6 +53,6 @@ tools:
       )
       RETURNING *;
 toolsets:
-  rms-toolset:
+  customer-toolset:
     - search-customer-by-name
     - register-new-customer
