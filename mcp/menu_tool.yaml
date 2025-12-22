@@ -1,11 +1,3 @@
-sources:
-  pg-source:
-    kind: postgres
-    host: postgres
-    port: 5432
-    database: ${POSTGRES_DB}
-    user: ${POSTGRES_USER}
-    password: ${POSTGRES_PASSWORD}
 tools:
   get-main-categories:
     kind: postgres-sql
@@ -20,6 +12,79 @@ tools:
       FROM categories
       WHERE parent_category_id IS NULL
       ORDER BY display_order, name;
+  get-sub-categories:
+    kind: postgres-sql
+    source: pg-source
+    description: Get the list of sub categories based on main category_id
+    parameters:
+      - name: main_category_id
+        type: integer
+        description: The id of main category
+      - name: main_category_name
+        type: string
+        description: The name of main category
+    statement: |
+      SELECT
+        category_id,
+        name,
+        description,
+        display_order,
+        parent_category_id
+      FROM categories
+      WHERE (parent_category_id = $1::integer OR name ILIKE '%' || $2::text || '%')
+        AND parent_category_id IS NOT NULL
+      ORDER BY 
+        CASE 
+          WHEN parent_category_id = $1::integer THEN 0 
+          ELSE 1 
+        END,
+        display_order, name;
+  get-menu-items:
+    kind: postgres-sql
+    source: pg-source
+    description: Get menu items for a specific category (main or sub), with optional filters for active/featured items
+    parameters:
+      - name: category_id
+        type: integer
+        description: The category ID (main or sub category) to filter menu items
+      - name: is_active
+        type: boolean
+        description: Filter for active items only
+        default: true
+      - name: limit
+        type: integer
+        description: Limit number of results
+        default: 5
+      - name: offset
+        type: integer
+        description: 0
+        default: 0
+    statement: |
+      SELECT
+        item_id,
+        name,
+        description,
+        category_id,
+        base_price,
+        prep_time_minutes,
+        calories,
+        spice_level,
+        is_active,
+        is_featured,
+        cost_of_goods,
+        image_url,
+        display_order,
+        created_at,
+        updated_at
+      FROM menu_items
+      WHERE ($1::integer IS NULL OR category_id = $1::integer)
+        AND is_active = $2::boolean
+      ORDER BY 
+        COALESCE(display_order, 999),
+        name ASC
+      LIMIT $3::integer OFFSET $4::integer;
 toolsets:
   menu-toolset:
     - get-main-categories
+    - get-sub-categories
+    - get-menu-items
