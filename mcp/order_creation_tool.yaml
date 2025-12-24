@@ -1,0 +1,109 @@
+tools:
+  create-new-order:
+    kind: postgres-sql
+    source: pg-source
+    description: Create a new order header. Returns the order_id to be used for adding items.
+    parameters:
+      - name: customer_id
+        type: integer
+        description: ID of the customer placing the order
+      - name: order_type
+        type: string
+        description: "'dine-in', 'takeout', or 'delivery'"
+      - name: table_number
+        type: string
+        description: Required for dine-in, otherwise null
+        default: null
+    statement: |
+      INSERT INTO orders (
+        customer_id, 
+        order_number, 
+        order_type, 
+        table_number, 
+        order_status
+      ) VALUES (
+        $1::integer, 
+        generate_order_number(), 
+        $2::varchar, 
+        $3::varchar, 
+        'pending'
+      )
+      RETURNING order_id, order_number, total_amount;
+
+  add-item-to-order:
+    kind: postgres-sql
+    source: pg-source
+    description: Add a menu item to an existing order.
+    parameters:
+      - name: order_id
+        type: integer
+        description: The ID returned by create-new-order
+      - name: menu_item_id
+        type: integer
+        description: The ID of the item from the menu
+      - name: customer_id
+        type: integer
+        description: ID of the customer (must match the order)
+      - name: quantity
+        type: integer
+        description: Number of items
+      - name: unit_price
+        type: float
+        description: The current price of the item
+      - name: size_option
+        type: string
+        description: "'small', 'medium', or 'large'"
+      - name: customizations
+        type: string
+        description: Specific mods (e.g., 'No onions')
+        default: null
+    statement: |
+      INSERT INTO order_items (
+        order_id, 
+        menu_item_id, 
+        customer_id, 
+        quantity, 
+        unit_price, 
+        size_option, 
+        customizations
+      ) VALUES (
+        $1::integer, 
+        $2::integer, 
+        $3::integer, 
+        $4::integer, 
+        $5::decimal, 
+        $6::order_size_option, 
+        $7::text
+      )
+      RETURNING order_item_id, line_total;
+
+  finalize-order-totals:
+    kind: postgres-sql
+    source: pg-source
+    description: Calculates and updates the final subtotal and tax for an order based on its items.
+    parameters:
+      - name: order_id
+        type: integer
+        description: The ID of the order to finalize
+    statement: |
+      WITH calculated_totals AS (
+        SELECT 
+          SUM(line_total) as new_subtotal,
+          SUM(line_total) * 0.10 as new_tax -- Assuming 10% tax rate
+        FROM order_items
+        WHERE order_id = $1::integer
+      )
+      UPDATE orders
+      SET 
+        subtotal = calculated_totals.new_subtotal,
+        tax_amount = calculated_totals.new_tax,
+        total_amount = calculated_totals.new_subtotal + calculated_totals.new_tax
+      FROM calculated_totals
+      WHERE order_id = $1::integer
+      RETURNING total_amount;
+
+toolsets:
+  order-creation-toolset:
+    - create-new-order
+    - add-item-to-order
+    - finalize-order-totals

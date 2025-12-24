@@ -14,7 +14,7 @@ INSERT INTO menu_items (name, description, category_id, base_price, prep_time_mi
 
 -- American menu items (category_id = 3)
 INSERT INTO menu_items (name, description, category_id, base_price, prep_time_minutes, calories, spice_level, is_featured, cost_of_goods, image_url, display_order) VALUES
-('Classic Cheeseburger', '1/2 lb beef patty, cheddar, lettuce, tomato, special sauce.', 7, 11.99, 10, 750, 'none', TRUE, 4.25, '/images/cheeseburger.jpg', 1), -- Burgers
+('Classic Cheeseburger', '1/2 lb beef patty, cheddar, lettuce, tomato, special sauce.', 6, 11.99, 10, 750, 'none', TRUE, 4.25, '/images/cheeseburger.jpg', 1), -- Burgers
 ('Baby Back Ribs', 'Slow-smoked ribs with house BBQ sauce and coleslaw.', 8, 24.99, 25, 1200, 'mild', TRUE, 9.50, '/images/ribs.jpg', 1), -- BBQ
 ('All-American Breakfast', 'Two eggs, bacon, sausage, pancakes, and hashbrowns.', 9, 13.99, 15, 1100, 'none', FALSE, 5.00, '/images/breakfast.jpg', 1);
 

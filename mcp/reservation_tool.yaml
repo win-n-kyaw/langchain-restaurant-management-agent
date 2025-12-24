@@ -1,0 +1,89 @@
+tools:
+  get-reservations:
+    kind: postgres-sql
+    source: pg-source
+    description: List reservations for a specific date or customer.
+    parameters:
+      - name: reservation_date
+        type: string
+        description: Filter by date (YYYY-MM-DD). Defaults to today if null.
+      - name: customer_id
+        type: integer
+        description: Optional filter to see a specific customer's bookings.
+        default: null
+    statement: |
+      SELECT 
+        reservation_id, reservation_number, party_size, 
+        reservation_time, status, table_number, special_requests
+      FROM Reservations
+      WHERE ($1::date IS NULL OR reservation_date = $1::date)
+        AND ($2::integer IS NULL OR customer_id = $2::integer)
+      ORDER BY reservation_date DESC, reservation_time ASC;
+
+  create-reservation:
+    kind: postgres-sql
+    source: pg-source
+    description: Create a new reservation for a customer.
+    parameters:
+      - name: customer_id
+        type: integer
+        description: ID of the customer.
+      - name: party_size
+        type: integer
+        description: Number of guests.
+      - name: res_date
+        type: string
+        description: Date of visit (YYYY-MM-DD).
+      - name: res_time
+        type: string
+        description: Time of visit (HH:MM).
+      - name: table_number
+        type: string
+        description: Assigned table (optional).
+      - name: requests
+        type: string
+        description: Special requests (optional).
+    statement: |
+      INSERT INTO Reservations (
+        customer_id, 
+        reservation_number, 
+        party_size, 
+        reservation_date, 
+        reservation_time, 
+        table_number, 
+        special_requests,
+        status
+      ) VALUES (
+        $1::integer, 
+        'RES-' || TO_CHAR(CURRENT_DATE, 'YYYYMMDD') || '-' || LPAD(nextval('order_number_seq')::text, 4, '0'),
+        $2::integer, 
+        $3::date, 
+        $4::time, 
+        $5::varchar, 
+        $6::text,
+        'confirmed'
+      )
+      RETURNING reservation_id, reservation_number, status;
+
+  update-reservation-status:
+    kind: postgres-sql
+    source: pg-source
+    description: Update the status of a reservation (e.g., checking in a guest).
+    parameters:
+      - name: reservation_id
+        type: integer
+        description: The ID of the reservation.
+      - name: new_status
+        type: string
+        description: "'pending', 'confirmed', 'seated', 'completed', 'cancelled', 'no-show'"
+    statement: |
+      UPDATE Reservations
+      SET status = $2::varchar
+      WHERE reservation_id = $1::integer
+      RETURNING reservation_id, status, table_number;
+
+toolsets:
+  reservation-toolset:
+    - get-reservations
+    - create-reservation
+    - update-reservation-status

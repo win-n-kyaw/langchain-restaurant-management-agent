@@ -1,0 +1,90 @@
+tools:
+  get-customer-orders:
+    kind: postgres-sql
+    source: pg-source
+    description: Retrieve order history for a specific customer
+    parameters:
+      - name: customer_id
+        type: integer
+        description: The ID of the customer
+      - name: limit
+        type: integer
+        description: Number of orders to return
+        default: 5
+    statement: |
+      SELECT 
+        order_id, order_number, order_status, order_type, 
+        total_amount, ordered_at 
+      FROM orders 
+      WHERE customer_id = $1::integer
+      ORDER BY ordered_at DESC
+      LIMIT $2::integer;
+
+  get-order-details:
+    kind: postgres-sql
+    source: pg-source
+    description: Get full details of a specific order including all line items
+    parameters:
+      - name: order_id
+        type: integer
+        description: The unique ID of the order
+    statement: |
+      SELECT 
+        o.order_id, o.order_number, o.order_status,
+        oi.order_item_id, oi.menu_item_id, oi.quantity, 
+        oi.unit_price, oi.size_option, oi.line_total,
+        oi.item_status, oi.customizations
+      FROM orders o
+      JOIN order_items oi ON o.order_id = oi.order_id
+      WHERE o.order_id = $1::integer;
+
+  update-order-status:
+    kind: postgres-sql
+    source: pg-source
+    description: Update the status of an existing order
+    parameters:
+      - name: order_id
+        type: integer
+        description: ID of the order to update
+      - name: status
+        type: string
+        description: New status (pending, confirmed, preparing, ready, delivered, cancelled)
+    statement: |
+      UPDATE orders 
+      SET 
+        order_status = $2::varchar,
+        completed_at = CASE WHEN $2::varchar IN ('delivered', 'cancelled') THEN CURRENT_TIMESTAMP ELSE completed_at END
+      WHERE order_id = $1::integer
+      RETURNING order_id, order_status, completed_at;
+
+  search-orders-by-number:
+    kind: postgres-sql
+    source: pg-source
+    description: Find an order using the human-readable order number (e.g., ORD-1001)
+    parameters:
+      - name: order_number
+        type: string
+        description: The order number string
+    statement: |
+      SELECT * FROM orders WHERE order_number = $1::varchar;
+
+  get-active-kitchen-items:
+    kind: postgres-sql
+    source: pg-source
+    description: List all items currently being prepared or pending in the kitchen
+    statement: |
+      SELECT 
+        oi.order_item_id, o.order_number, oi.quantity, 
+        oi.size_option, oi.customizations, oi.item_status
+      FROM order_items oi
+      JOIN orders o ON oi.order_id = o.order_id
+      WHERE oi.item_status IN ('pending', 'preparing')
+      ORDER BY oi.added_at ASC;
+
+toolsets:
+  order-management-toolset:
+    - get-customer-orders
+    - get-order-details
+    - update-order-status
+    - search-orders-by-number
+    - get-active-kitchen-items
